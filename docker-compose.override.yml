@@ -11,10 +11,10 @@ services:
     pull_policy: always
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup # for Linux, not required on macOS
-      # For Linux bind mounts work
-      - '/mnt/md0/unifi-protect-v5/srv:/srv'
-      - '/mnt/md0/unifi-protect-v5/data:/data'
-      - '/mnt/md0/unifi-protect-v5/persistent:/persistent'
+      # NFS from TrueNAS (192.168.7.250:/mnt/main/unifi-protect-v5)
+      - protect-srv:/srv
+      - protect-data:/data
+      - protect-persistent:/persistent
     environment:
       - container=docker
       - STORAGE_DISK=/dev/md0
@@ -40,3 +40,21 @@ services:
         max-size: 1m
         max-file: "2"
         compress: "true"
+
+x-nfs-opts: &nfs-opts
+  type: nfs
+  o: addr=192.168.7.250,nfsvers=4.1,rw,hard
+
+volumes:
+  protect-srv:
+    driver_opts:
+      <<: *nfs-opts
+      device: ":/mnt/main/unifi-protect-v5/srv"
+  protect-data:
+    driver_opts:
+      <<: *nfs-opts
+      device: ":/mnt/main/unifi-protect-v5/data"
+  protect-persistent:
+    driver_opts:
+      <<: *nfs-opts
+      device: ":/mnt/main/unifi-protect-v5/persistent"
