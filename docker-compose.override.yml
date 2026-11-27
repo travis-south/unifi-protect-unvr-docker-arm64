@@ -11,6 +11,8 @@ services:
     pull_policy: always
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup # for Linux, not required on macOS
+      # shortcut: until the image is rebuilt with this file baked in, then drop this mount
+      - ./files/etc/systemd/system.conf.d/no-reboot-watchdog.conf:/etc/systemd/system.conf.d/no-reboot-watchdog.conf:ro
       # NFS from TrueNAS (192.168.7.250:/mnt/main/unifi-protect-v5)
       - protect-srv:/srv
       - protect-data:/data
@@ -43,7 +45,9 @@ services:
 
 x-nfs-opts: &nfs-opts
   type: nfs
-  o: addr=192.168.7.250,nfsvers=4.1,rw,hard
+  # local_lock=all: NFS emulates flock() as server-side POSIX locks, blocking Protect's playback reader behind the recorder.
+  # NFSv4 ignores local_lock, hence v3. Safe only while pi01 is the sole client of this share.
+  o: addr=192.168.7.250,nfsvers=3,rw,hard,local_lock=all
 
 volumes:
   protect-srv:
